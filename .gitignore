@@ -1,0 +1,9 @@
+# 二进制
+npc
+
+# 运行时文件
+*.log
+*.pid
+
+# macOS
+.DS_Store
