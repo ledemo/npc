@@ -30,7 +30,7 @@ start() {
         -control-port "$CONTROL_PORT" \
         -tunnel-port  "$TUNNEL_PORT"  \
         -log "$LOG" \
-        >> "$LOG" 2>&1 &
+        > /dev/null 2>&1 &
 
     echo $! > "$PID_FILE"
     sleep 1

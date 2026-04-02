@@ -32,16 +32,16 @@ func New(clientID, controlAddr, tunnelAddr string) *Client {
 // Run 启动客户端，断线后自动重连
 func (c *Client) Run() {
 	for {
-		log.Printf("[客户端] 连接控制服务器 %s …", c.controlAddr)
+		log.Printf("[CLIENT] 连接控制服务器 %s …", c.controlAddr)
 		conn, err := net.DialTimeout("tcp", c.controlAddr, 10*time.Second)
 		if err != nil {
-			log.Printf("[客户端] 连接失败: %v，%v 后重试", err, reconnectDelay)
+			log.Printf("[CLIENT] 连接失败: %v，%v 后重试", err, reconnectDelay)
 			time.Sleep(reconnectDelay)
 			continue
 		}
-		log.Printf("[客户端] 已连接")
+		log.Printf("[CLIENT] 已连接")
 		if err := c.runSession(conn); err != nil {
-			log.Printf("[客户端] 会话断开: %v，%v 后重连", err, reconnectDelay)
+			log.Printf("[CLIENT] 会话断开: %v，%v 后重连", err, reconnectDelay)
 		}
 		time.Sleep(reconnectDelay)
 	}
@@ -60,7 +60,7 @@ func (c *Client) runSession(conn net.Conn) error {
 	if err := protocol.WriteMessage(conn, regMsg); err != nil {
 		return err
 	}
-	log.Printf("[客户端] 注册成功，client_id=%s", c.clientID)
+	log.Printf("[CLIENT] 注册成功，client_id=%s", c.clientID)
 
 	// 启动心跳协程
 	stopHB := make(chan struct{})
@@ -77,12 +77,12 @@ func (c *Client) runSession(conn net.Conn) error {
 		case protocol.MsgTunnelReq:
 			var req protocol.TunnelReqPayload
 			if err := json.Unmarshal(msg.Payload, &req); err != nil {
-				log.Printf("[客户端] 解析 TUNNEL_REQ 失败: %v", err)
+				log.Printf("[CLIENT] 解析 TUNNEL_REQ 失败: %v", err)
 				continue
 			}
 			go c.handleTunnelReq(req)
 		default:
-			log.Printf("[客户端] 收到未知消息类型: %s", msg.Type)
+			log.Printf("[CLIENT] 收到未知消息类型: %s", msg.Type)
 		}
 	}
 }
@@ -105,19 +105,19 @@ func (c *Client) heartbeat(conn net.Conn, stop <-chan struct{}) {
 
 // handleTunnelReq 处理服务端的隧道请求：连接内网目标 + 连接 nps 隧道端口，然后双向转发
 func (c *Client) handleTunnelReq(req protocol.TunnelReqPayload) {
-	log.Printf("[隧道] 收到请求 tunnel_id=%s target=%s", req.TunnelID, req.TargetAddr)
+	log.Printf("[TUNNEL] 收到请求 tunnel_id=%s target=%s", req.TunnelID, req.TargetAddr)
 
 	// 1. 连接内网目标
 	targetConn, err := net.DialTimeout("tcp", req.TargetAddr, 10*time.Second)
 	if err != nil {
-		log.Printf("[隧道] 连接内网目标 %s 失败: %v", req.TargetAddr, err)
+		log.Printf("[TUNNEL] 连接内网目标 %s 失败: %v", req.TargetAddr, err)
 		return
 	}
 
 	// 2. 连接 nps 隧道数据端口
 	tunnelConn, err := net.DialTimeout("tcp", c.tunnelAddr, 10*time.Second)
 	if err != nil {
-		log.Printf("[隧道] 连接隧道端口 %s 失败: %v", c.tunnelAddr, err)
+		log.Printf("[TUNNEL] 连接隧道端口 %s 失败: %v", c.tunnelAddr, err)
 		targetConn.Close()
 		return
 	}
@@ -131,13 +131,13 @@ func (c *Client) handleTunnelReq(req protocol.TunnelReqPayload) {
 		ClientID: c.clientID,
 	})
 	if err != nil || protocol.WriteMessage(tunnelConn, ackMsg) != nil {
-		log.Printf("[隧道] 发送 TUNNEL_ACK 失败")
+		log.Printf("[TUNNEL] 发送 TUNNEL_ACK 失败")
 		targetConn.Close()
 		tunnelConn.Close()
 		return
 	}
 
-	log.Printf("[隧道] tunnel_id=%s 开始转发", req.TunnelID)
+	log.Printf("[TUNNEL] tunnel_id=%s 开始转发", req.TunnelID)
 
 	// 4. 双向转发
 	done := make(chan struct{}, 2)
@@ -146,5 +146,5 @@ func (c *Client) handleTunnelReq(req protocol.TunnelReqPayload) {
 	<-done
 	targetConn.Close()
 	tunnelConn.Close()
-	log.Printf("[隧道] tunnel_id=%s 转发结束", req.TunnelID)
+	log.Printf("[TUNNEL] tunnel_id=%s 转发结束", req.TunnelID)
 }
