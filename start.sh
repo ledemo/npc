@@ -2,13 +2,13 @@
 
 # NPC 客户端启动脚本
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-BIN="$SCRIPT_DIR/npc"
+BIN="$SCRIPT_DIR/npc_darwin_arm64"
 LOG="$SCRIPT_DIR/npc.log"
 PID_FILE="$SCRIPT_DIR/npc.pid"
 
 # 启动参数（必须修改 CLIENT_ID 和 SERVER_ADDR）
-CLIENT_ID="mypc"            # 客户端唯一标识，自定义
-SERVER_ADDR="1.2.3.4"       # NPS 服务器公网 IP
+CLIENT_ID="my-client-1"       # 客户端唯一标识，自定义（任意字符串）
+SERVER_ADDR="1.2.3.4"         # NPS 服务器公网 IP（必须修改）
 CONTROL_PORT="8024"
 TUNNEL_PORT="8025"
 
